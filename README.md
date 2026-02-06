@@ -3,23 +3,35 @@
 Convert OpenAPI specs into chunked Markdown docs that are easier for LLMs to browse.
 
 Instead of handing one giant OpenAPI file to a model, this CLI produces:
-- a top-level `README.md` for fast route discovery
+
+- a top-level `SKILL.md` for fast route discovery
 - one markdown file per route (input + output schema details)
 
 Routes without a title (`summary` or `title`) are skipped.
 
-External `$ref` files are supported for both local specs and URL-based specs
-when references are relative paths (for example `./components/schemas/user.yaml`).
+## Why?
 
-## Install
+When working with LLMs, it's important to be context-efficient. Simply dumping an entire OpenAPI spec into a prompt is expensive and inefficient. This tool provides a discovery-first approach to providing OpenAPI docs to your agents. When using `openapi-to-skill`, your agents workflow is:
 
-```bash
-bun install
-```
+- First, it's provided with the basic skill info in it's system prompt
+- If necessary, your agent can read `SKILL.md` to see the list of available routes with a short description
+- If the agent wants to use the route, they can fetch a route-specific markdown file to see all input and output schema details
 
 ## CLI Usage
 
-Generate docs from a local file:
+### Generate Skills
+
+```bash
+bunx openapi-to-skill skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API"
+```
+
+This will generate a skill at `.agents/skills/example-api/SKILL.md` with neighboring markdown files for each route.
+
+If you want to write to the global skills directory, you can use the `--global` flag. This will add the skill to `~/.agents/skills/*`.
+
+### Generate Markdown Docs
+
+You can also generate markdown docs for a given OpenAPI spec.
 
 ```bash
 bunx openapi-to-skill generate ./openapi.yaml --out ./llm-docs
@@ -34,23 +46,6 @@ bunx openapi-to-skill generate https://api.example.com/openapi.json --out ./llm-
 Optional flags:
 - `--index <name>`: index filename (default: `README.md`)
 - `--routes-dir <name>`: route docs directory name (default: `routes`)
-
-Generate docs as an agent skill:
-
-```bash
-bunx openapi-to-skill skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API"
-```
-
-Write to global skills directory:
-
-```bash
-bunx openapi-to-skill skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API" --global
-```
-
-`skill` output defaults to `./.agents/skills/<name>/`, or `~/.agents/skills/<name>/` when
-`--global` is passed, and writes:
-- `SKILL.md` (frontmatter + index content)
-- route docs under `routes/` (or `--routes-dir`)
 
 ## Output Structure
 
