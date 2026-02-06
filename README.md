@@ -1,4 +1,4 @@
-# openapi-to-md
+# openapi-to-skill
 
 Convert OpenAPI specs into chunked Markdown docs that are easier for LLMs to browse.
 
@@ -22,13 +22,13 @@ bun install
 Generate docs from a local file:
 
 ```bash
-bun run cli -- generate ./openapi.yaml --out ./llm-docs
+bunx openapi-to-skill generate ./openapi.yaml --out ./llm-docs
 ```
 
 Generate docs from a URL:
 
 ```bash
-bun run cli -- generate https://api.example.com/openapi.json --out ./llm-docs
+bunx openapi-to-skill generate https://api.example.com/openapi.json --out ./llm-docs
 ```
 
 Optional flags:
@@ -38,13 +38,13 @@ Optional flags:
 Generate docs as an agent skill:
 
 ```bash
-bun run cli -- skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API"
+bunx openapi-to-skill skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API"
 ```
 
 Write to global skills directory:
 
 ```bash
-bun run cli -- skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API" --global
+bunx openapi-to-skill skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API" --global
 ```
 
 `skill` output defaults to `./.agents/skills/<name>/`, or `~/.agents/skills/<name>/` when
@@ -78,7 +78,7 @@ llm-docs/
 ```ts
 import { Effect } from "effect";
 import { BunContext } from "@effect/platform-bun";
-import { generateOpenApiMarkdown } from "openapi-to-md";
+import { generateOpenApiMarkdown } from "openapi-to-skill";
 
 const result = await Effect.runPromise(
   generateOpenApiMarkdown({

@@ -1,10 +1,10 @@
 {
-  "name": "openapi-to-md",
+  "name": "openapi-to-skill",
   "module": "index.ts",
   "type": "module",
   "private": true,
   "bin": {
-    "openapi-to-md": "./cli.ts"
+    "openapi-to-skill": "./cli.ts"
   },
   "scripts": {
     "cli": "bun run ./cli.ts",
