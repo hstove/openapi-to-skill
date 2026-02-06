@@ -1,111 +1,97 @@
 ---
-description: Use Bun instead of Node.js, npm, pnpm, or vite.
-globs: "*.ts, *.tsx, *.html, *.css, *.js, *.jsx, package.json"
+description: Project guidance for agents working on openapi-to-md.
+globs: "*.ts,*.tsx,*.js,*.jsx,package.json,README.md,AGENTS.md"
 alwaysApply: false
 ---
 
-Default to using Bun instead of Node.js.
+# openapi-to-md Agent Context
 
-- Use `bun <file>` instead of `node <file>` or `ts-node <file>`
-- Use `bun test` instead of `jest` or `vitest`
-- Use `bun build <file.html|file.ts|file.css>` instead of `webpack` or `esbuild`
-- Use `bun install` instead of `npm install` or `yarn install` or `pnpm install`
-- Use `bun run <script>` instead of `npm run <script>` or `yarn run <script>` or `pnpm run <script>`
-- Use `bunx <package> <command>` instead of `npx <package> <command>`
-- Bun automatically loads .env, so don't use dotenv.
+This repository is a Bun + TypeScript + Effect CLI/library that converts OpenAPI specs into markdown docs optimized for LLM browsing.
 
-## APIs
+## Mission
 
-- `Bun.serve()` supports WebSockets, HTTPS, and routes. Don't use `express`.
-- `bun:sqlite` for SQLite. Don't use `better-sqlite3`.
-- `Bun.redis` for Redis. Don't use `ioredis`.
-- `Bun.sql` for Postgres. Don't use `pg` or `postgres.js`.
-- `WebSocket` is built-in. Don't use `ws`.
-- Prefer `Bun.file` over `node:fs`'s readFile/writeFile
-- Bun.$`ls` instead of execa.
+- Convert one OpenAPI source (file path or URL) into many markdown files.
+- Produce a top-level index markdown file (default `README.md`) for discovery.
+- Produce per-route markdown files with input/output schema details.
+- Keep docs concise and navigable for agentic/LLM workflows.
 
-## Testing
+## Runtime and Tooling Rules
 
-Use `bun test` to run tests.
+- Use Bun for everything (`bun install`, `bun run`, `bun test`, `bunx`).
+- Do not switch package managers.
+- Keep implementation in TypeScript.
+- Keep code comments minimal and only when they add clear value.
 
-```ts#index.test.ts
-import { test, expect } from "bun:test";
+## Current Public API / CLI
 
-test("hello world", () => {
-  expect(1).toBe(1);
-});
-```
+- CLI entrypoint: `cli.ts`
+- CLI command: `generate`
+  - `openapi-to-md generate <source>`
+  - options:
+    - `--out` / `-o` (default `./openapi-docs`)
+    - `--index` (default `README.md`)
+    - `--routes-dir` (default `routes`)
+- Programmatic API export: `generateOpenApiMarkdown` from `index.ts`
 
-## Frontend
+## Current Behavior (important)
 
-Use HTML imports with `Bun.serve()`. Don't use `vite`. HTML imports fully support React, CSS, Tailwind.
+- Accepts source from:
+  - local file path
+  - URL (`http://` or `https://`)
+- Parses JSON first, then YAML fallback.
+- Requires `openapi` string and `paths` object.
+- Route title is derived from `summary` first, then `title`.
+- Routes without title are intentionally skipped.
+- Route markdown includes:
+  - parameters
+  - request body
+  - responses
+- Top-level markdown includes:
+  - API title/version/description
+  - base URLs from `servers`
+  - route table with links to route files
 
-Server:
+## Internal Architecture Map
 
-```ts#index.ts
-import index from "./index.html"
+- `src/cli.ts`: Effect CLI wiring and command handling.
+- `src/generator.ts`: orchestration from source -> model -> markdown files.
+- `src/source-loader.ts`: local/URL source loading.
+- `src/parser.ts`: OpenAPI parse + structural validation.
+- `src/ref-resolver.ts`: internal `$ref` resolver (`#/...`).
+- `src/operation-model.ts`: route extraction, normalization, sorting, slugs.
+- `src/markdown.ts`: index and route markdown rendering.
+- `src/errors.ts`: tagged error model.
+- `src/types.ts`: shared types.
+- `test/generator.test.ts`: integration-style generation test.
 
-Bun.serve({
-  routes: {
-    "/": index,
-    "/api/users/:id": {
-      GET: (req) => {
-        return new Response(JSON.stringify({ id: req.params.id }));
-      },
-    },
-  },
-  // optional websocket support
-  websocket: {
-    open: (ws) => {
-      ws.send("Hello, world!");
-    },
-    message: (ws, message) => {
-      ws.send(message);
-    },
-    close: (ws) => {
-      // handle close
-    }
-  },
-  development: {
-    hmr: true,
-    console: true,
-  }
-})
-```
+## Effect Conventions Used Here
 
-HTML files can import .tsx, .jsx or .js files directly and Bun's bundler will transpile & bundle automatically. `<link>` tags can point to stylesheets and Bun's CSS bundler will bundle.
+- Prefer `Effect.fn("Name")` for named operations.
+- Use `Effect.gen` and `yield*` for sequencing.
+- Use tagged errors from `Data.TaggedError`.
+- Use `@effect/platform` `FileSystem` in core library code.
+- Provide runtime/platform layer at CLI boundary (`BunContext.layer`).
 
-```html#index.html
-<html>
-  <body>
-    <h1>Hello, world!</h1>
-    <script type="module" src="./frontend.tsx"></script>
-  </body>
-</html>
-```
+## Development Workflow
 
-With the following `frontend.tsx`:
+- Install: `bun install`
+- Run tests: `bun test`
+- Typecheck: `bun run typecheck`
+- Run CLI help: `bun run cli -- --help`
+- Typical run:
+  - `bun run cli -- generate ./openapi.yaml --out ./llm-docs`
 
-```tsx#frontend.tsx
-import React from "react";
-import { createRoot } from "react-dom/client";
+## Known Limitations / Near-Term Priorities
 
-// import .css files directly and it works
-import './index.css';
+- External `$ref` files are not fully supported yet.
+  - Example shape: refs into sibling component files (common in larger specs).
+  - Existing resolver handles internal refs (`#/...`) only.
+- Future enhancement should add robust external ref resolution while preserving current internal behavior.
 
-const root = createRoot(document.body);
+## Editing Guidance for Future Agents
 
-export default function Frontend() {
-  return <h1>Hello, world!</h1>;
-}
-
-root.render(<Frontend />);
-```
-
-Then, run index.ts
-
-```sh
-bun --hot ./index.ts
-```
-
-For more information, read the Bun API docs in `node_modules/bun-types/docs/**.mdx`.
+- Preserve the discovery-first LLM workflow.
+- Avoid bloating top-level docs; keep index concise.
+- Prefer stable filenames/slugs so links stay deterministic.
+- Keep markdown output machine-readable and human-scannable.
+- When adding new features, update `README.md` and tests in same change.

@@ -1,15 +1,78 @@
 # openapi-to-md
 
-To install dependencies:
+Convert OpenAPI specs into chunked Markdown docs that are easier for LLMs to browse.
+
+Instead of handing one giant OpenAPI file to a model, this CLI produces:
+- a top-level `README.md` for fast route discovery
+- one markdown file per route (input + output schema details)
+
+Routes without a title (`summary` or `title`) are skipped.
+
+## Install
 
 ```bash
 bun install
 ```
 
-To run:
+## CLI Usage
+
+Generate docs from a local file:
 
 ```bash
-bun run index.ts
+bun run cli -- generate ./openapi.yaml --out ./llm-docs
 ```
 
-This project was created using `bun init` in bun v1.3.8. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+Generate docs from a URL:
+
+```bash
+bun run cli -- generate https://api.example.com/openapi.json --out ./llm-docs
+```
+
+Optional flags:
+- `--index <name>`: index filename (default: `README.md`)
+- `--routes-dir <name>`: route docs directory name (default: `routes`)
+
+## Output Structure
+
+```txt
+llm-docs/
+  README.md
+  routes/
+    get-users-list-users.md
+    post-users-create-user.md
+    ...
+```
+
+## What Goes Into `README.md`
+
+- API title/version/description (from `info`)
+- base URLs (from `servers`)
+- concise route table with:
+  - path
+  - title
+  - description
+  - link to route markdown file
+
+## Programmatic API
+
+```ts
+import { Effect } from "effect";
+import { BunContext } from "@effect/platform-bun";
+import { generateOpenApiMarkdown } from "openapi-to-md";
+
+const result = await Effect.runPromise(
+  generateOpenApiMarkdown({
+    source: "./openapi.yaml",
+    outputDir: "./llm-docs",
+  }).pipe(Effect.provide(BunContext.layer)),
+);
+
+console.log(result.indexPath);
+```
+
+## Development
+
+```bash
+bun test
+bun run typecheck
+```
