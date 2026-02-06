@@ -91,3 +91,22 @@ export const renderRouteMarkdown = (route: RouteOperationDoc): string => {
 
   return lines.join("\n");
 };
+
+export const renderSkillMarkdown = (
+  model: BuildDocsModel,
+  skillName: string,
+  skillDescription: string,
+): string => {
+  const indexMarkdown = renderIndexMarkdown(model);
+  const serializedName = JSON.stringify(skillName);
+  const serializedDescription = JSON.stringify(skillDescription);
+
+  return [
+    "---",
+    `name: ${serializedName}`,
+    `description: ${serializedDescription}`,
+    "---",
+    "",
+    indexMarkdown,
+  ].join("\n");
+};

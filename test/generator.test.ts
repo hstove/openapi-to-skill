@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { generateOpenApiMarkdown } from "../src";
+import { generateOpenApiMarkdown, generateOpenApiSkillMarkdown } from "../src";
 
 const EXAMPLE_SPEC = `openapi: 3.0.3
 info:
@@ -163,6 +163,37 @@ describe("generateOpenApiMarkdown", () => {
       expect(routeContent).toContain('"maximum": 100');
       expect(routeContent).toContain('"id"');
       expect(routeContent).toContain('"pattern": "^[a-z0-9-]+$"');
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test("generates skill output with required frontmatter", async () => {
+    const tempDir = await mkdtemp(path.join(tmpdir(), "openapi-to-md-"));
+
+    try {
+      const specPath = path.join(tempDir, "spec.yaml");
+      const outputDir = path.join(tempDir, ".agents", "skills", "example-api");
+      await writeFile(specPath, EXAMPLE_SPEC, "utf8");
+
+      const result = await Effect.runPromise(
+        generateOpenApiSkillMarkdown({
+          source: specPath,
+          outputDir,
+          skillName: "example-api",
+          skillDescription: "OpenAPI docs for the Example API.",
+        }).pipe(Effect.provide(BunContext.layer)),
+      );
+
+      expect(result.routeCount).toBe(1);
+
+      const skillContent = await readFile(path.join(outputDir, "SKILL.md"), "utf8");
+      expect(skillContent).toContain("---");
+      expect(skillContent).toContain('name: "example-api"');
+      expect(skillContent).toContain(
+        'description: "OpenAPI docs for the Example API."',
+      );
+      expect(skillContent).toContain("# Example API");
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }

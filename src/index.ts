@@ -1,8 +1,11 @@
 export { generateOpenApiMarkdown } from "./generator";
+export { generateOpenApiSkillMarkdown } from "./generator";
 export type {
   BuildDocsModel,
   GenerateOpenApiMarkdownOptions,
   GenerateOpenApiMarkdownResult,
+  GenerateOpenApiSkillOptions,
+  GenerateOpenApiSkillResult,
   HttpMethod,
   OpenApiMetadata,
   RouteOperationDoc,

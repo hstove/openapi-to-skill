@@ -35,6 +35,23 @@ Optional flags:
 - `--index <name>`: index filename (default: `README.md`)
 - `--routes-dir <name>`: route docs directory name (default: `routes`)
 
+Generate docs as an agent skill:
+
+```bash
+bun run cli -- skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API"
+```
+
+Write to global skills directory:
+
+```bash
+bun run cli -- skill ./openapi.yaml --name example-api --description "OpenAPI docs for Example API" --global
+```
+
+`skill` output defaults to `./.agents/skills/<name>/`, or `~/.agents/skills/<name>/` when
+`--global` is passed, and writes:
+- `SKILL.md` (frontmatter + index content)
+- route docs under `routes/` (or `--routes-dir`)
+
 ## Output Structure
 
 ```txt

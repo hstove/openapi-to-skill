@@ -55,3 +55,18 @@ export interface GenerateOpenApiMarkdownResult {
   readonly routeCount: number;
   readonly routes: ReadonlyArray<RouteOperationDoc>;
 }
+
+export interface GenerateOpenApiSkillOptions {
+  readonly source: string;
+  readonly outputDir: string;
+  readonly skillName: string;
+  readonly skillDescription: string;
+  readonly routesDirName?: string;
+}
+
+export interface GenerateOpenApiSkillResult {
+  readonly outputDir: string;
+  readonly skillPath: string;
+  readonly routeCount: number;
+  readonly routes: ReadonlyArray<RouteOperationDoc>;
+}
