@@ -2,6 +2,7 @@ import { FileSystem } from "@effect/platform";
 import { Effect } from "effect";
 import path from "node:path";
 import { DocsWriteError } from "./errors";
+import { resolveExternalRefs } from "./external-ref-resolver";
 import { renderIndexMarkdown, renderRouteMarkdown } from "./markdown";
 import { buildDocsModel } from "./operation-model";
 import { parseOpenApiSpec } from "./parser";
@@ -33,7 +34,8 @@ export const generateOpenApiMarkdown = Effect.fn("OpenApiDocs.generate")(
 
     const sourceText = yield* loadOpenApiSource(options.source);
     const parsedSpec = yield* parseOpenApiSpec(options.source, sourceText);
-    const model = buildDocsModel(parsedSpec, routesDirName);
+    const resolvedSpec = yield* resolveExternalRefs(options.source, parsedSpec);
+    const model = buildDocsModel(resolvedSpec, routesDirName);
 
     const outputDir = options.outputDir;
     const routesOutputDir = path.join(outputDir, routesDirName);

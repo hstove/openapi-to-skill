@@ -8,6 +8,9 @@ Instead of handing one giant OpenAPI file to a model, this CLI produces:
 
 Routes without a title (`summary` or `title`) are skipped.
 
+External `$ref` files are supported for both local specs and URL-based specs
+when references are relative paths (for example `./components/schemas/user.yaml`).
+
 ## Install
 
 ```bash
